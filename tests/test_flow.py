@@ -5,9 +5,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from analysis_service.adapters import api as analysis
+from analysis_service.adapters.sqlite import ReportRepository
 from common.contracts import MAX_UPLOAD
 from gateway.adapters import api as gateway
 from store.adapters import api as store
+from store.adapters.sqlite import ArtifactRepository
 
 
 class ServiceRouter:
@@ -24,8 +26,8 @@ class ServiceRouter:
 
 @pytest.fixture
 def system(tmp_path, monkeypatch):
-    monkeypatch.setattr(store.repository, "path", tmp_path / "store.db")
-    monkeypatch.setattr(analysis.repository, "path", tmp_path / "reports.db")
+    monkeypatch.setattr(store, "repository", ArtifactRepository(tmp_path / "store.db"))
+    monkeypatch.setattr(analysis, "repository", ReportRepository(tmp_path / "reports.db"))
     monkeypatch.setattr(gateway, "store_url", "http://127.0.0.1:8001")
     monkeypatch.setattr(gateway, "analysis_url", "http://127.0.0.1:8002")
     monkeypatch.setattr(analysis, "store_url", "http://127.0.0.1:8001")

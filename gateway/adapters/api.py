@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 from typing import Annotated
 from uuid import UUID
@@ -8,13 +7,14 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import TypeAdapter
 
+from common.config import settings
 from common.contracts import AssignmentID, Label, Report, Submission, Summary
 from common.http import call_service, http_lifespan
 from common.upload import read_upload
 from gateway.application.summary import summarize
 
-store_url = os.environ.get("STORE_URL", "http://127.0.0.1:8001")
-analysis_url = os.environ.get("ANALYSIS_URL", "http://127.0.0.1:8002")
+store_url = settings.store_url
+analysis_url = settings.analysis_url
 static_dir = Path(__file__).resolve().parents[1] / "web"
 app = FastAPI(
     title="ВышBuild",

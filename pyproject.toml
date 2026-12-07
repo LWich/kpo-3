@@ -3,9 +3,12 @@ name = "vyshbuild"
 version = "1.0.0"
 requires-python = ">=3.13"
 dependencies = [
+  "aiosqlite==0.22.1",
   "fastapi==0.115.12",
   "httpx==0.28.1",
+  "pydantic-settings==2.16.3",
   "python-multipart==0.0.22",
+  "sqlalchemy[asyncio]==2.0.55",
   "uvicorn==0.34.3",
 ]
 

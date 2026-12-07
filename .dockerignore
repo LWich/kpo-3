@@ -2,6 +2,8 @@
 !pyproject.toml
 !common/
 !common/**
+!models/
+!models/**
 !gateway/
 !gateway/**
 !store/

@@ -1,54 +1,51 @@
 from pathlib import Path
 from uuid import UUID
 
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker
+
 from common.contracts import Submission
-from common.database import database
+from common.database import initialize_table, sqlite_engine
+from models.artifact import ArtifactModel
 
 
 class ArtifactRepository:
     def __init__(self, path: Path):
-        self.path = path
+        self._path = path
+        self._engine = sqlite_engine(path)
+        self._sessions = async_sessionmaker(self._engine)
 
-    def initialize(self) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with database(self.path) as db:
-            db.execute("""
-                CREATE TABLE IF NOT EXISTS artifacts (
-                    id TEXT PRIMARY KEY, assignment_id TEXT NOT NULL,
-                    submitted_at TEXT NOT NULL, metadata TEXT NOT NULL, content BLOB NOT NULL
-                )
-            """)
-            db.execute("""
-                CREATE INDEX IF NOT EXISTS artifacts_assignment
-                ON artifacts(assignment_id, submitted_at, id)
-            """)
+    async def initialize(self) -> None:
+        await initialize_table(self._engine, self._path, ArtifactModel.__table__)
 
-    def save(self, submission: Submission, content: bytes) -> None:
-        with database(self.path) as db:
-            db.execute(
-                "INSERT INTO artifacts VALUES (?, ?, ?, ?, ?)",
-                (
-                    str(submission.id),
-                    submission.assignment_id,
-                    submission.submitted_at.isoformat(),
-                    submission.model_dump_json(),
-                    content,
-                ),
-            )
+    async def save(self, submission: Submission, content: bytes) -> None:
+        artifact = ArtifactModel(
+            id=str(submission.id),
+            assignment_id=submission.assignment_id,
+            submitted_at=submission.submitted_at.isoformat(),
+            submission_metadata=submission.model_dump_json(),
+            content=content,
+        )
+        async with self._sessions.begin() as session:
+            session.add(artifact)
 
-    def get(self, submission_id: UUID) -> tuple[Submission, bytes] | None:
-        with database(self.path) as db:
-            row = db.execute(
-                "SELECT metadata, content FROM artifacts WHERE id = ?", (str(submission_id),)
-            ).fetchone()
+    async def get(self, submission_id: UUID) -> tuple[Submission, bytes] | None:
+        statement = select(ArtifactModel.submission_metadata, ArtifactModel.content).where(
+            ArtifactModel.id == str(submission_id)
+        )
+        async with self._sessions() as session:
+            row = (await session.execute(statement)).one_or_none()
         if row is None:
             return None
-        return Submission.model_validate_json(row["metadata"]), row["content"]
+        metadata, content = row
+        return Submission.model_validate_json(metadata), content
 
-    def list(self, assignment_id: str) -> list[Submission]:
-        with database(self.path) as db:
-            rows = db.execute(
-                "SELECT metadata FROM artifacts WHERE assignment_id = ? ORDER BY submitted_at, id",
-                (assignment_id,),
-            ).fetchall()
-        return [Submission.model_validate_json(row["metadata"]) for row in rows]
+    async def list(self, assignment_id: str) -> list[Submission]:
+        statement = (
+            select(ArtifactModel.submission_metadata)
+            .where(ArtifactModel.assignment_id == assignment_id)
+            .order_by(ArtifactModel.submitted_at, ArtifactModel.id)
+        )
+        async with self._sessions() as session:
+            rows = await session.scalars(statement)
+        return [Submission.model_validate_json(metadata) for metadata in rows]

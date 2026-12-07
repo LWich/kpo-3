@@ -6,10 +6,10 @@ from common.contracts import Submission
 
 
 class ArtifactWriter(Protocol):
-    def save(self, submission: Submission, content: bytes) -> None: ...
+    async def save(self, submission: Submission, content: bytes) -> None: ...
 
 
-def register(
+async def register(
     repository: ArtifactWriter, student: str, assignment_id: str, filename: str, content: bytes
 ) -> Submission:
     submission = Submission(
@@ -19,5 +19,5 @@ def register(
         filename=filename,
         submitted_at=datetime.now(UTC),
     )
-    repository.save(submission, content)
+    await repository.save(submission, content)
     return submission

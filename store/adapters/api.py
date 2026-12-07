@@ -1,25 +1,23 @@
-import os
 from contextlib import asynccontextmanager
-from pathlib import Path
 from typing import Annotated
 from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
-from starlette.concurrency import run_in_threadpool
 
+from common.config import settings
 from common.contracts import AssignmentID, Label, Submission
 from common.upload import read_upload
 from store.adapters.sqlite import ArtifactRepository
 from store.application.submissions import register
 
-repository = ArtifactRepository(Path(os.environ.get("STORE_DB", "data/store.sqlite3")))
+repository = ArtifactRepository(settings.store_db)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    repository.initialize()
+    await repository.initialize()
     yield
 
 
@@ -41,24 +39,25 @@ async def create_submission(
     filename = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
     if not filename or len(filename) > 120 or any(ord(char) < 32 for char in filename):
         raise HTTPException(422, "Имя файла должно содержать от 1 до 120 символов")
-    return await run_in_threadpool(register, repository, student, assignment_id, filename, content)
+    return await register(repository, student, assignment_id, filename, content)
 
 
-def find(submission_id: UUID) -> tuple[Submission, bytes]:
-    artifact = repository.get(submission_id)
+async def find(submission_id: UUID) -> tuple[Submission, bytes]:
+    artifact = await repository.get(submission_id)
     if artifact is None:
         raise HTTPException(404, "Сдача не найдена")
     return artifact
 
 
 @app.get("/submissions/{submission_id}")
-def get_submission(submission_id: UUID) -> Submission:
-    return find(submission_id)[0]
+async def get_submission(submission_id: UUID) -> Submission:
+    submission, _ = await find(submission_id)
+    return submission
 
 
 @app.get("/submissions/{submission_id}/artifact")
-def get_artifact(submission_id: UUID) -> Response:
-    submission, content = find(submission_id)
+async def get_artifact(submission_id: UUID) -> Response:
+    submission, content = await find(submission_id)
     filename = quote(submission.filename)
     return Response(
         content,
@@ -68,5 +67,5 @@ def get_artifact(submission_id: UUID) -> Response:
 
 
 @app.get("/assignments/{assignment_id}/submissions")
-def list_submissions(assignment_id: AssignmentID) -> list[Submission]:
-    return repository.list(assignment_id)
+async def list_submissions(assignment_id: AssignmentID) -> list[Submission]:
+    return await repository.list(assignment_id)

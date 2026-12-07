@@ -15,6 +15,10 @@ docker compose up --build --wait
 
 Если Compose установлен отдельной командой, используйте `docker-compose up --build --wait`.
 
+При запуске без Compose можно переопределить `STORE_DB`, `ANALYSIS_DB`, `STORE_URL`
+и `ANALYSIS_URL` через переменные окружения или файл `.env` в рабочем каталоге.
+Переменные окружения имеют приоритет. Значения по умолчанию заданы в `common/config.py`.
+
 Для смены порта задайте `VYSHBUILD_PORT`. Обычный `docker compose down` сохраняет данные
 в двух именованных томах. Система рассчитана на локальный учебный запуск. В MVP
 маршруты студента и преподавателя доступны без авторизации.
@@ -32,6 +36,9 @@ docker compose up --build --wait
 `adapters/api.py` содержит HTTP-маршруты, `adapters/sqlite.py` отвечает за хранение,
 `application/` содержит прикладные сценарии, а `analysis_service/domain/` содержит
 правила проверки. Compose публикует только порт Gateway.
+
+ORM-модели таблиц находятся в `models/`, по одной модели на файл. Store и Build Service
+выполняют SQL через асинхронный SQLAlchemy и драйвер `aiosqlite`.
 
 ### Сдача от загрузки до отчёта
 
@@ -93,9 +100,5 @@ curl http://127.0.0.1:8000/assignments/hw-3/reports
 
 ```sh
 uv run ruff check .
-uv run pytest --cov=common --cov=store --cov=analysis_service --cov=gateway --cov-fail-under=80
+uv run pytest --cov=common --cov=models --cov=store --cov=analysis_service --cov=gateway --cov-fail-under=80
 ```
-
-Codex прочитал ТЗ, изучил структуру POS_HSE и подготовил архитектуру, реализацию,
-контейнеризацию, страницу, тесты и README. Ручные доработки студента на момент
-создания проекта не зафиксированы.
