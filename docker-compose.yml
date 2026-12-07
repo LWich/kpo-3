@@ -1,0 +1,46 @@
+services:
+  store:
+    build:
+      context: .
+      dockerfile: store/Dockerfile
+    environment:
+      STORE_DB: /data/store.sqlite3
+    volumes:
+      - store-data:/data
+    healthcheck: &health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 3s
+  analysis:
+    build:
+      context: .
+      dockerfile: analysis_service/Dockerfile
+    environment:
+      STORE_URL: http://store:8000
+      ANALYSIS_DB: /data/analysis.sqlite3
+    volumes:
+      - analysis-data:/data
+    depends_on:
+      store:
+        condition: service_healthy
+    healthcheck: *health
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    environment:
+      STORE_URL: http://store:8000
+      ANALYSIS_URL: http://analysis:8000
+    ports:
+      - "127.0.0.1:${VYSHBUILD_PORT:-8000}:8000"
+    depends_on:
+      store:
+        condition: service_healthy
+      analysis:
+        condition: service_healthy
+    healthcheck: *health
+volumes:
+  store-data:
+  analysis-data:

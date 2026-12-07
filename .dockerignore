@@ -1,0 +1,11 @@
+**
+!pyproject.toml
+!common/
+!common/**
+!gateway/
+!gateway/**
+!store/
+!store/**
+!analysis_service/
+!analysis_service/**
+**/__pycache__/

@@ -1,0 +1,22 @@
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #17283b; background: #f2f5f8; }
+body { margin: 0; }
+header, main, footer { max-width: 70rem; margin: auto; padding: 1.5rem; }
+header { padding-top: 3rem; padding-bottom: 0; }
+header span, footer { color: #475b70; }
+h1 { font-size: clamp(3rem, 8vw, 6rem); letter-spacing: -.08em; margin: .2rem 0; }
+h2 { margin-top: 0; }
+main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; align-items: start; }
+section { padding: 1.4rem; border: 1px solid #d5dee7; border-radius: .75rem; background: white; }
+form, label { display: grid; gap: .5rem; }
+form { gap: .85rem; }
+input, button { font: inherit; padding: .55rem; border: 1px solid #9aabba; border-radius: .35rem; min-width: 0; }
+button { background: #153f72; color: white; cursor: pointer; }
+button:disabled { opacity: .65; cursor: wait; }
+article { margin-top: 1rem; padding: .85rem; border: 1px solid #d5dee7; border-radius: .35rem; overflow-wrap: anywhere; }
+article h3 { margin: 0 0 .4rem; }
+article p { margin: .35rem 0; }
+.passed { color: #1c6b3b; }
+.failed, .error { color: #a12629; }
+.pending { color: #755600; }
+a { color: #153f72; }
+@media (max-width: 44rem) { main { grid-template-columns: 1fr; } }
